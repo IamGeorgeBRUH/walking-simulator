@@ -76,6 +76,11 @@ const Player = forwardRef(function Player({ position = [0, 1.6, 0], speed = 4, s
     if (typeof setPlayerPos === 'function') {
       setPlayerPos([meshRef.current.position.x, meshRef.current.position.y, meshRef.current.position.z])
     }
+
+    // sync camera to player position for 1st person view
+    if (state.controls?.isLocked) {
+      state.camera.position.copy(meshRef.current.position)
+    }
   })
 
   return (
@@ -97,7 +102,7 @@ function NPC({ center = [0, 0, 0], color = '#ffd080', speed = 0.8, pathRadius = 
     const z = center[2] + Math.sin(t * 0.9) * (pathRadius * 0.6)
 
     const terrainY = Math.sin(x * 0.2) * 0.18 + Math.cos(z * 0.15) * 0.18
-    const prevPos = ref.current.position
+    const prevPos = ref.current.position.clone()
     const newPos = new THREE.Vector3(x, terrainY + 0.9, z)
 
     // set position
@@ -168,27 +173,6 @@ function Forest({ count = 90 }) {
       ))}
     </group>
   )
-}
-
-// ----------------------------- Camera Follow (uses target ref) -----------------------------
-function CameraFollow({ targetRef, offset = new THREE.Vector3(0, 1.4, 4.5) }) {
-  const { camera } = useThree()
-
-  useFrame(() => {
-    const target = targetRef && targetRef.current
-    if (!target || !target.position) return
-
-    const desired = new THREE.Vector3(
-      target.position.x + offset.x,
-      target.position.y + offset.y,
-      target.position.z + offset.z
-    )
-
-    camera.position.lerp(desired, 0.08)
-    camera.lookAt(target.position.x, target.position.y + 1.0, target.position.z)
-  })
-
-  return null
 }
 
 // ----------------------------- main app -----------------------------
@@ -274,9 +258,7 @@ export default function WalkingSimulator() {
         {/* pointer lock only when started */}
         {started && <PointerLockControls />}
 
-        {/* camera follows actual player mesh via forwarded ref */}
-        <CameraFollow targetRef={playerRef} />
-
+        {/* pointer lock is on when started, camera is controlled by player component */}
       </Canvas>
 
       <footer className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-40 bg-black/30 backdrop-blur px-4 py-2 rounded-full text-sm text-green-200 shadow-lg">visit the calm, interact with npcs — feel the vibe ✦</footer>
